@@ -67,5 +67,5 @@ public static String nameOf(Main.Category cat) {
 
 public String getModeName() {return modeName; }
 public int getRound() {return round; }
-public Main.Headline getReal() {return real; }
-public ArrayList<Main.Headline> getOptions() {return options; }
+public Headline getReal() {return real; }
+public ArrayList<Headline> getOptions() {return options; }
