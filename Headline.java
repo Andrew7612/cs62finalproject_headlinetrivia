@@ -3,12 +3,12 @@ import java.util.Objects;
 public class Headline {
     private final String text;
     private final int date;          // an int yyyymmdd, e.g. 20040315
-    private final String category;
+    private final Category category;
     private final boolean isReal;
     private final String source;     // URL for real ones, "generated" for fakes
  
     /** Full constructor. */
-    public Headline(String text, int date, String category, boolean isReal, String source) {
+    public Headline(String text, int date, Category category, boolean isReal, String source) {
         // TODO: validate (non-null text, valid date)
         this.text = text;
         this.date = date; 
@@ -17,18 +17,18 @@ public class Headline {
         this.source = source;
     }
  
-    public static Headline real(String text, int date, String category, String sourceURL) {
+    public static Headline real(String text, int date, Category category, String sourceURL) {
         return new Headline(text, date, category, true, sourceURL);
     }
 
-    public static Headline fake(String text, int date, String category) {
-        return new Headline(text, date, category, false, //TODO: source of fake headlines);
+    public static Headline fake(String text, int date, Category category) {
+        return new Headline(text, date, category, false, "generated");
     }
 
     // getters 
     public String getHeadline()     { return text; }
     public int getDate()            { return date; }
-    public String getCategory()     { return category; }
+    public Category getCategory()   { return category; }
     public boolean isReal()         { return isReal; }
     public String getSource()       { return source; }
     public int getYear()            {return date / 10000;}
@@ -37,7 +37,7 @@ public class Headline {
     
     @Override 
     public String toString(){
-        return text + ", " + Integer.toString(date) + ", " + category + String.valueOf(isReal) + source;
+        return text + " | " + date + " | " + category + " | " + (isReal ? "REAL" : "FAKE") + " | " + source;
     }
 
     @Override

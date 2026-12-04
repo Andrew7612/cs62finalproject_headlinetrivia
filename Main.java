@@ -4,14 +4,14 @@ import java.util.*;
 
 public class Main {
 
-    enum Category { US_POLITICS, SCIENCE_TECH, INTERNATIONAL, SPORTS, ENTERTAINMENT, LIFESTYLE }
-
     record Headline(String text, LocalDate date, Category category, boolean isReal, String source) {}
 
-    // TODO: open the CSV, look at the first line, and set these to the right column numbers (start at 0)
-    static final int HEADLINE_COL = 0, DATE_COL = 1, SECTION_COL = 2, URL_COL = 3;
+    //where the CSV is loaded from
+    static final String DATA_DIR = "data";
 
-    //those ones we need to do when we get the csv and stuff set and stuff so yeah 
+    //header
+    static final int HEADLINE_COL = 0, DATE_COL = 8, SECTION_COL = 10, URL_COL = 3;
+
 
 
     // TODO: print every section name in the CSV and fill this in by hand
@@ -31,5 +31,54 @@ public class Main {
     static final HashMap<Category, TreeMap<LocalDate, ArrayList<Headline>>> byCategoryAndDate = new HashMap<>();
     static final HashMap<Category, ArrayList<LocalDate>> datesByCategory = new HashMap<>();
 
+    /**
+     * splitting one CSV line into its columns.
+     */
+    static ArrayList<String> parseCsvLine(String line) {
+        ArrayList<String> fields = new ArrayList<>();
+        StringBuilder current = new StringBuilder();   //this is the column currently being built
+        boolean inQuotes = false;
+
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+
+            if (c == '"') {
+                boolean nextIsQuote = i + 1 < line.length() && line.charAt(i + 1) == '"';
+                if (inQuotes && nextIsQuote) {
+                    current.append('"');   
+                    i++;             //skip the second quote
+                } else {
+                    inquotes = !inQuotes;  
+                }
+            } else if (c == ',' && !inQuotes) {
+                fields.add(current.toString());   
+                current.setLength(0);
+            } else {
+                current.append(c);
+            }
+        }
+        fields.add(current.toString());// the last column has no comma after it
+    }
+
+    /**
+     * reads one complete CSV record
+     *
+     * @param br the reader for the CSV file
+     * @return the full record, or null at the end of the file
+     * @throws IOException if the file cannot be read
+     */
+    static String readrecord(BufferedReader br) throws IOException {
+        String line = br.readLine();
+        if (line == null) return null;
+        while (countQuotes(line) % 2 == 0) {
+            String next = br.readLine();
+            if (next == null) break;         
+            line = line + " " + next;         
+        }
+        return line;
+    }
+
    
-}
+
+   
+
