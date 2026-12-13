@@ -27,7 +27,7 @@ public class Main {
     }
     
     
-    static final HashMap<Category, TreeMap<Integer, ArrayList<Headline>>> headlines = new HashMap<>();
+    static final HashMap<Category, HashMap<Integer, ArrayList<Headline>>> headlines = new HashMap<>();
     static final HashMap<Category, ArrayList<Integer>> datesByCategory = new HashMap<>();
     
     
