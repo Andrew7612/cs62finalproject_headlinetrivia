@@ -26,11 +26,11 @@ public class Headline {
     }
 
     // getters 
-    public String getHeadline()     { return text; }
-    public int getDate()            { return date; }
-    public Category getCategory()   { return category; }
-    public boolean isReal()         { return isReal; }
-    public String getSource()       { return source; }
+    public String getHeadline()     {return text;}
+    public int getDate()            {return date;}
+    public Category getCategory()   {return category;}
+    public boolean isReal()         {return isReal;}
+    public String getSource()       {return source;}
     public int getYear()            {return date / 10000;}
     public int getMonth()           {return (date / 100) % 100;}
     public int getDay()             {return date % 100;}
