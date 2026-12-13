@@ -1,4 +1,5 @@
 import java.io.*;
+import java.time.LocalDate;
 import java.util.*;
 
 public class Main {
@@ -27,8 +28,8 @@ public class Main {
     }
     
     
-    static final HashMap<Category, HashMap<Integer, ArrayList<Headline>>> headlines = new HashMap<>();
-    static final HashMap<Category, ArrayList<Integer>> datesByCategory = new HashMap<>();
+    static final HashMap<Category, HashMap<LocalDate, ArrayList<Headline>>> byCategoryAndDate = new HashMap<>();
+    static final HashMap<Category, ArrayList<LocalDate>> datesByCategory = new HashMap<>();
     
     
     /**
@@ -98,6 +99,80 @@ public class Main {
             }
         }
         return n; //returning the number of '"' characters in s
+    }
+
+    /**
+     * Converts a date like "2004-03-15" or "2004-03-15T05:00:00+0000" to 20040315.
+     *
+     * @param s the date column from the CSV
+     * @return the date as an int yyyymmdd, or -1 if it isn't a real date
+     */
+    static int parseDate(String s) {
+        try {
+            LocalDate d = LocalDate.parse(s.trim().substring(0, 10));
+            return d.getYear() * 10000 + d.getMonthValue() * 100 + d.getDayOfMonth();
+        } catch (Exception e) { // too short, or not a real date
+            return -1;
+        }
+    }
+
+    /**
+     * Loads every usable row of the CSV into the data maps.
+     *
+     * @param path path to the CSV file
+     * @return number of headlines loaded
+     */
+    static int loadCsv(String path) {
+        int loaded = 0, skipped = 0;
+        int maxCol = Math.max(Math.max(HEADLINE_COL, DATE_COL), Math.max(SECTION_COL, URL_COL));
+
+        try (BufferedReader br = new BufferedReader(new FileReader(path))) {
+            readRecord(br); // skip the header row
+
+            String record;
+            while ((record = readRecord(br)) != null) {
+                ArrayList<String> f = parseCsvLine(record);
+                if (f.size() <= maxCol) { skipped++; continue; }      // malformed row
+
+                Category cat = SECTION_TO_CATEGORY.get(f.get(SECTION_COL).trim());
+                if (cat == null) { skipped++; continue; }             // section we don't use
+
+                String text = f.get(HEADLINE_COL).trim();
+                if (text.isEmpty()) { skipped++; continue; }
+
+                int date = parseDate(f.get(DATE_COL));
+                if (date == -1) { skipped++; continue; }              // bad date
+
+                HeadlinesLogic.addHeadline(Headline.real(text, date, cat, f.get(URL_COL).trim()));
+                loaded++;
+            }
+        } catch (IOException e) {
+            System.out.println("Couldn't read " + path + ": " + e.getMessage());
+        }
+        System.out.println("Loaded " + loaded + " headlines (skipped " + skipped + ")");
+        return loaded;
+    }
+
+    /**
+     * Prints every section name in the CSV with how many rows it has.
+     * Use this once to fill in SECTION_TO_CATEGORY.
+     *
+     * @param path path to the CSV file
+     * @throws IOException if the file cannot be read
+     */
+    static void printSections(String path) throws IOException {
+        TreeMap<String, Integer> counts = new TreeMap<>();
+        try (BufferedReader br = new BufferedReader(new FileReader(path))) {
+            readRecord(br); // skip the header row
+            String record;
+            while ((record = readRecord(br)) != null) {
+                ArrayList<String> f = parseCsvLine(record);
+                if (f.size() > SECTION_COL) {
+                    counts.merge(f.get(SECTION_COL).trim(), 1, Integer::sum);
+                }
+            }
+        }
+        System.out.println(counts);
     }
 }
 
