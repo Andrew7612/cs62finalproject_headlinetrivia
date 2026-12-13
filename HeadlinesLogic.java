@@ -203,4 +203,83 @@ public int getScore() {
     }
     return score;
 }
+public String getShareText(){
+    StringBuilder squares = new StringBuilder();
+    for (int i = 0; i < results.length; i++) {
+        if (results[i]) {
+            squares.append("[0]"); //right
+        } else {
+            squares.append("[X]");
+
+        }
+    }
+    String when = "Practice";
+    if (daily) {
+        when = LocalDate.now().toString();
+    }
+    return "Headlines -" + modeName + " - " + when + " - " + getScore() + "/" + ROUNDS + "\n" + squares.toString();
+
+}
+public int[] getScores() {
+    int[] scores = new int[ROUNDS + 1];
+    try {
+        BufferedReader reader = new BufferedReader(new FileReader(SCORES_FILE));
+        for (int i = 0; i < scores.length; i++) {
+            String line = reader.readLine();
+            if (line != null) {
+                scores[i] = Integer.parseInt(line.trim());
+        
+            }
+        }
+        reader.close();
+    } catch (IOException e) {
+        //no file yet, so all scores stay 0
+    } catch (NumberFormatException e){
+        //file is messed up, start over from 0
+    } 
+    return scores;
+}
+
+private void saveScore(int score) {
+    int[] scores = getScores();
+    scores[score]++;
+    try {
+        FileWriter writer = new FileWriter(SCORES_FILE);
+        for (int i = 0; i < scores.length; i++) {
+            writer.write(scores[i] + "\n");
+        }
+        writer.close();
+    } catch (IOException e) {
+        System.out.println("Couldn't save score: " + e.getMessage());
+    }
+}
+
+public boolean alreadyPlayedToday() {
+    String target = modeName + "," + LocalDate.now();
+    try {
+        BufferedReader reader = new BufferedReader(new FileReader(PLAYED_FILE));
+        String line = reader.readLine();
+        while (line != null) {
+            if (line.equals(target)) {
+                reader.close();
+                return true;
+            }
+            line = reader.readLine();
+        }
+        reader.close();
+    } catch (IOException e) {
+        // file doesn't exist yet, so nothing has been played
+    }
+    return false;
+}
+
+private void markPlayed() {
+    try {
+        FileWriter writer = new FileWriter(PLAYED_FILE, true);
+        writer.write(modeName + "," + LocalDate.now() + "\n");
+        writer.close();
+    } catch (IOException e) {
+        System.out.println("Couldn't save today's game: " + e.getMessage());
+    }
+}
 }
