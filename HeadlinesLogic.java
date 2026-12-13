@@ -26,8 +26,8 @@ private boolean daily;
 private Random rng;
 private int round;
 private boolean[] results;
-private Main.Headline real;
-private ArrayList<Main.Headline> options;
+private Headline real;
+private ArrayList<Headline> options;
 
 public HeadlinesLogic(){
     reset(null, false);
@@ -69,3 +69,10 @@ public String getModeName() {return modeName; }
 public int getRound() {return round; }
 public Headline getReal() {return real; }
 public ArrayList<Headline> getOptions() {return options; }
+
+public static void addHeadline(Headline h) {
+    Main.Category cat = h.getCategory();
+    LocalDate date = h.getDate();
+
+    if (!Main.byCategoryAndDate)
+}
