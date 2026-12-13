@@ -1,15 +1,13 @@
 import java.io.*;
-import java.time.LocalDate;
 import java.util.*;
 
 public class Main {
 
-    record Headline(String text, LocalDate date, Category category, boolean isReal, String source) {}
 
-    //where the CSV is loaded from
+    // where the CSV is loaded from
     static final String DATA_DIR = "data";
 
-    //header
+    // header
     static final int HEADLINE_COL = 0, DATE_COL = 8, SECTION_COL = 10, URL_COL = 3;
 
 
@@ -27,16 +25,21 @@ public class Main {
         SECTION_TO_CATEGORY.put("Style", Category.LIFESTYLE);
         SECTION_TO_CATEGORY.put("Travel", Category.LIFESTYLE);
     }
-
-    static final HashMap<Category, HashMap<LocalDate, ArrayList<Headline>>> byCategoryAndDate = new HashMap<>();
-    static final HashMap<Category, ArrayList<LocalDate>> datesByCategory = new HashMap<>();
-
+    
+    
+    static final HashMap<Category, HashMap<Integer, ArrayList<Headline>>> headlines = new HashMap<>();
+    static final HashMap<Category, ArrayList<Integer>> datesByCategory = new HashMap<>();
+    
+    
     /**
-     * splitting one CSV line into its columns.
+     * Splitting one CSV line into its columns.
+     *
+     * @param line one full CSV record
+     * @return the columns of the record, in correct coresponding order
      */
     static ArrayList<String> parseCsvLine(String line) {
         ArrayList<String> fields = new ArrayList<>();
-        StringBuilder current = new StringBuilder();   //this is the column currently being built
+        StringBuilder current = new StringBuilder();   //this is the column currently being built, StringBuilder keeps an internal array
         boolean inQuotes = false;
 
         for (int i = 0; i < line.length(); i++) {
@@ -48,35 +51,55 @@ public class Main {
                     current.append('"');   
                     i++;             //skip the second quote
                 } else {
-                    inquotes = !inQuotes;  
+                    inQuotes = !inQuotes;
                 }
-            } else if (c == ',' && !inQuotes) {
+            } else if (c == ',' && !inQuotes) { //comma outside quotes mean column is done
                 fields.add(current.toString());   
                 current.setLength(0);
             } else {
                 current.append(c);
             }
         }
-        fields.add(current.toString());// the last column has no comma after it
+        fields.add(current.toString()); // the last column has no comma after it
+        return fields;
     }
 
     /**
-     * reads one complete CSV record
+     * Reads one complete CSV record
      *
      * @param br the reader for the CSV file
      * @return the full record, or null at the end of the file
      * @throws IOException if the file cannot be read
      */
-    static String readrecord(BufferedReader br) throws IOException {
+    static String readRecord(BufferedReader br) throws IOException {
         String line = br.readLine();
-        if (line == null) return null;
-        while (countQuotes(line) % 2 == 0) {
+        if (line == null) 
+            return null;
+        while (countQuotes(line) % 2 == 1) { //means that a quote was opened but not closed
             String next = br.readLine();
-            if (next == null) break;         
+            if (next == null) 
+                break;         
             line = line + " " + next;         
         }
         return line;
     }
+
+    /**
+     * Counts how many double-quote characters are in a string.
+     *
+     * @param s the string that is being checked
+     * @return the number of '"' characters in s
+     */
+    static int countQuotes(String s) {
+        int n = 0;
+        for (int i = 0; i < s.length(); i++) {
+            if (s.charAt(i) == '"') {
+                n++;
+            }
+        }
+        return n; //returning the number of '"' characters in s
+    }
+}
 
    
 
