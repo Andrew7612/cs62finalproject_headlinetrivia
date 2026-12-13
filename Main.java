@@ -28,7 +28,7 @@ public class Main {
         SECTION_TO_CATEGORY.put("Travel", Category.LIFESTYLE);
     }
 
-    static final HashMap<Category, TreeMap<LocalDate, ArrayList<Headline>>> byCategoryAndDate = new HashMap<>();
+    static final HashMap<Category, HashMap<LocalDate, ArrayList<Headline>>> byCategoryAndDate = new HashMap<>();
     static final HashMap<Category, ArrayList<LocalDate>> datesByCategory = new HashMap<>();
 
    
