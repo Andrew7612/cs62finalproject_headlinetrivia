@@ -1,6 +1,5 @@
 # cs62finalproject_headlinetrivia
 
-<<<<<<< HEAD
 Headlines is a daily news trivia game inspired by the NYT Games (Wordle, Connections). Each round shows four headlines from the same category and year. One is a real New York Times headline; the other three are computer-generated fakes. Pick the real one.
 
 ## How to play
@@ -50,27 +49,3 @@ Score history. Like Wordle, the number of games ending with each score (0–5 co
 ## Dataset
 
 Three Decades of New York Times Headlines by Jack Bandy on Kaggle, covering NYT articles from 1990 to 2020. We use the headline, publication date, section, and URL columns. Rows with a missing headline or section are skipped.
-=======
-Headline Trivia: a terminal game where you pick the one real New York Times headline out of 4 options, over 5 rounds.
-
-## Running it
-
-```bash
-javac *.java
-java Main
-```
-
-The headlines are already in `data/headlines.txt`, so no download is needed.
-
-## Rebuilding the headline data (optional)
-
-Only needed if you change `SECTION_TO_CATEGORY` in `Main.java`.
-
-1. Download the dataset from https://www.kaggle.com/datasets/johnbandy/new-york-times-headlines
-2. Unzip the CSVs (`new_york_times_stories_1990.csv` ... `new_york_times_stories_2020.csv`) into `data/raw/`
-3. Run `java HeadlineData`
-
-## Data credit
-
-Headlines from "Three Decades of New York Times Headlines" by Jack Bandy on Kaggle, licensed under CC BY-NC-SA 4.0 (non-commercial use only).
->>>>>>> 15dfe0e9c0cee54aab7504ccc4e3b093c5370452
