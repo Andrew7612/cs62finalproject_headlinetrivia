@@ -5,7 +5,7 @@ import java.util.Random;
 
 
 /**
- * This mkes fake headlines by learning which word tends to come after
+ * This makes fake headlines by learning which word tends to come after
  * each pair of words in real headlines (the same idea as TextGenerator assignment
  */
 public class FakeHeadlineMaker {
@@ -18,7 +18,7 @@ public class FakeHeadlineMaker {
 	private static final int MINIMUMWORDS = 4;
 	private static final int MAXIMUMWORDS = 15;
 
-	// hashmap from a String to a list fo Strings, starting empty
+	// hashmap from a String to a list of Strings, starting empty
 	private HashMap<String, ArrayList<String>> nextWords = new HashMap<String, ArrayList<String>>();
 
 	// headlines that can't be used as a fake: every real one seen in training
