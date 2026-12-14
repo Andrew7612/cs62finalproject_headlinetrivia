@@ -81,7 +81,7 @@ public class Main {
         System.out.println("Pick the real New York Times headline out of " + HeadlinesLogic.CHOICES + ".");
 
         boolean playing = true;
-        while (playing) {
+        while (playing = true) {
             // daily or practice
             System.out.println("\n1) Daily   2) Practice   q) Quit");
             String choice = readLine(in);
@@ -144,7 +144,10 @@ public class Main {
                 // keep asking until the guess is a valid number
                 HeadlinesLogic.GuessResult result = null;
                 while (result == null || result.guessIsInvalid) {
-                    System.out.print("Which one is real? ");
+                    int d = game.getReal().getDate(); // yyyymmdd
+                     // format string conecept that i learned for this project:
+                     // inserts the three numbers that follow it into the % slots in order 
+                    System.out.print("Which one is real? (Date: " + String.format("%d-%02d-%02d", d / 10000, (d / 100) % 100, d % 100) + ") "); 
                     String guess = readLine(in);
                     if (guess == null) {
                         return; // input ended
