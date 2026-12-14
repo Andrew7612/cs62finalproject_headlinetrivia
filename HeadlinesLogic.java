@@ -3,16 +3,11 @@ import java.time.LocalDate;
 import java.util.*;
 
 public class HeadlinesLogic {
-
     public static final int ROUNDS = 5;
     public static final int CHOICES = 4;
     public static final String PLAYED_FILE = "played.txt";
     public static final String SCORES_FILE = "scores.txt";
-
     public static final String[] CATEGORY_NAMES = {"U.S. Politics", "Science/Tech", "International", "Sports", "Entertainment", "Lifestyle"};
-
-
-
 public static class GuessResult {
     public boolean guessIsInvalid = false;
     public boolean isCorrect = false;
