@@ -2,16 +2,32 @@ import java.io.*;
 import java.time.LocalDate;
 import java.util.*;
 
+/**
+ * The rules of Headline Trivia: picks each round's real headline, adds fake ones,
+ * checks guesses, keeps score, and saves daily-game and score history to text files.
+ *
+ * <p>One HeadlinesLogic object plays one game at a time; call {@link #reset} to start a new one.
+ */
 public class HeadlinesLogic {
+    /** Rounds in one game. */
     public static final int ROUNDS = 5;
+    /** Headlines shown each round (one real, the rest fake). */
     public static final int CHOICES = 4;
+    /** File recording which daily games were already played ("mode,date" per line). */
     public static final String PLAYED_FILE = "played.txt";
+    /** File holding how many games ended with each score, one count per line. */
     public static final String SCORES_FILE = "scores.txt";
+    /** Display names of the categories, in the same order as {@link Category#values()}. */
     public static final String[] CATEGORY_NAMES = {"U.S. Politics", "Science/Tech", "International", "Sports", "Entertainment", "Lifestyle"};
+/** What happened after one guess: whether it was valid, correct, and ended the game, plus a message to print. */
 public static class GuessResult {
+    /** True if the guess wasn't a number from 1 to the number of options. */
     public boolean guessIsInvalid = false;
+    /** True if the player picked the real headline. */
     public boolean isCorrect = false;
+    /** True if that was the last round. */
     public boolean isGameOver = false;
+    /** Feedback to show the player. */
     public String message = "";
 }
 
@@ -24,10 +40,18 @@ private boolean[] results;
 private Headline real;
 private ArrayList<Headline> options;
 
+/** Creates a game set to Practice mode with random categories. */
 public HeadlinesLogic(){
     reset(null, false);
 }
 
+/**
+ * Starts a new game. Daily games seed the random number generator with today's date and
+ * the mode name, so everyone gets the same puzzle that day; practice games are random.
+ *
+ * @param cat the category to play, or null for a random category each round
+ * @param daily true for the daily game, false for practice
+ */
 public void reset(Category cat, boolean daily) {
     this.category = cat;
     this.daily = daily;
@@ -50,6 +74,12 @@ public void reset(Category cat, boolean daily) {
     }
 }
 
+/**
+ * Gives a category's display name, e.g. "U.S. Politics" for US_POLITICS.
+ *
+ * @param cat the category
+ * @return its display name, or "Unknown"
+ */
 public static String nameOf(Category cat) {
     Category[] cats = Category.values();
     for (int i = 0; i < cats.length; i++){
@@ -60,11 +90,21 @@ public static String nameOf(Category cat) {
     return "Unknown";
 }
 
+/** @return the category name being played, or "Random" */
 public String getModeName() {return modeName; }
+/** @return how many rounds have been finished so far (0 to ROUNDS) */
 public int getRound() {return round; }
+/** @return the real headline in the current round */
 public Headline getReal() {return real; }
+/** @return the current round's headlines, in the order they are shown */
 public ArrayList<Headline> getOptions() {return options; }
 
+/**
+ * Stores a real headline in Main.byCategoryAndDate and records its date in
+ * Main.datesByCategory.
+ *
+ * @param h the headline to add
+ */
 public static void addHeadline(Headline h) {
     Category cat = h.getCategory();
     LocalDate date = LocalDate.of(h.getYear(), h.getMonth(), h.getDay());
@@ -87,6 +127,7 @@ public static void addHeadline(Headline h) {
     }
 }
 
+/** Fills the data maps with placeholder headlines, used when data/headlines.txt is missing. */
 public static void loadSampleData() {
     Category[] cats = Category.values();
     int[] days = { 19950314, 20081107, 20160720};
@@ -102,10 +143,20 @@ public static void loadSampleData() {
     }
 }
 
+/**
+ * Checks whether a category has any headlines loaded.
+ *
+ * @param cat the category
+ * @return true if at least one day in that category has a headline
+ */
 public static boolean hasHeadlines(Category cat){
     return Main.datesByCategory.containsKey(cat) && Main.datesByCategory.get(cat).size() > 0;
 }
 
+/**
+ * Sets up the next round: picks the category (a random one in Random mode), a random day,
+ * and a real headline from that day, then adds fake headlines and shuffles the options.
+ */
 public void newRound() {
     Category roundCat = category;
     if (category == null) {
@@ -122,6 +173,12 @@ public void newRound() {
     shuffle(options);
 }
 
+/**
+ * Picks a random real headline from a random day in a category.
+ *
+ * @param cat the category
+ * @return the chosen headline
+ */
 private Headline pickRealHeadline(Category cat) {
     ArrayList<LocalDate> dates = Main.datesByCategory.get(cat);
     LocalDate date = dates.get(rng.nextInt(dates.size()));
@@ -162,6 +219,12 @@ private ArrayList<Headline> generateFakes(Headline real, int count, Random rng) 
     return maker.makeFakes(real, count);
 }
 
+/**
+ * Shuffles a list in place (Fisher-Yates), using this game's random number generator
+ * so daily games shuffle the same way for everyone.
+ *
+ * @param list the list to shuffle
+ */
 private void shuffle(ArrayList<Headline> list) {
     for (int i = list.size() - 1; i > 0; i--) {
         int j = rng.nextInt(i + 1);
@@ -170,6 +233,14 @@ private void shuffle(ArrayList<Headline> list) {
         list.set(j, temp);
     }
 }
+/**
+ * Checks the player's guess for the current round. A valid guess is recorded and the game
+ * moves to the next round; after the last round the score is saved (and a daily game is
+ * marked as played).
+ *
+ * @param s what the player typed, e.g. "2"
+ * @return the result, with a message showing the real headline, its date, and its link
+ */
 public GuessResult checkGuess(String s) {
     GuessResult result = new GuessResult();
 
@@ -211,6 +282,7 @@ public GuessResult checkGuess(String s) {
 }
 
 
+/** @return how many rounds the player has gotten right */
 public int getScore() {
     int score = 0;
     for (int i = 0; i < results.length; i++) {
@@ -220,6 +292,12 @@ public int getScore() {
     }
     return score;
 }
+/**
+ * Builds the text a player can share, e.g. "Headlines -Sports - 2026-12-13 - 3/5"
+ * followed by one square per round: [0] for right and [X] for wrong.
+ *
+ * @return the share text
+ */
 public String getShareText(){
     StringBuilder squares = new StringBuilder();
     for (int i = 0; i < results.length; i++) {
@@ -237,6 +315,11 @@ public String getShareText(){
     return "Headlines -" + modeName + " - " + when + " - " + getScore() + "/" + ROUNDS + "\n" + squares.toString();
 
 }
+/**
+ * Reads the score history from scores.txt.
+ *
+ * @return an array where index s holds how many games ended with score s (all 0 if there's no file)
+ */
 public int[] getScores() {
     int[] scores = new int[ROUNDS + 1];
     try {
@@ -257,6 +340,11 @@ public int[] getScores() {
     return scores;
 }
 
+/**
+ * Adds one game to the score history in scores.txt.
+ *
+ * @param score the final score of the game
+ */
 private void saveScore(int score) {
     int[] scores = getScores();
     scores[score]++;
@@ -271,6 +359,11 @@ private void saveScore(int score) {
     }
 }
 
+/**
+ * Checks played.txt to see whether today's daily game in this mode was already played.
+ *
+ * @return true if it was
+ */
 public boolean alreadyPlayedToday() {
     String target = modeName + "," + LocalDate.now();
     try {
@@ -290,6 +383,7 @@ public boolean alreadyPlayedToday() {
     return false;
 }
 
+/** Records in played.txt that today's daily game in this mode was played. */
 private void markPlayed() {
     try {
         FileWriter writer = new FileWriter(PLAYED_FILE, true);
