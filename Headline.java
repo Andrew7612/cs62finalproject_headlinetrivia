@@ -25,7 +25,7 @@ public class Headline {
         return new Headline(text, date, category, false, "generated");
     }
 
-    // getters 
+    // getters for each 
     public String getHeadline()     {return text;}
     public int getDate()            {return date;}
     public Category getCategory()   {return category;}
@@ -35,6 +35,7 @@ public class Headline {
     public int getMonth()           {return (date / 100) % 100;}
     public int getDay()             {return date % 100;}
     
+    // necessary method overriders for the class
     @Override 
     public String toString(){
         return text + " | " + date + " | " + category + " | " + (isReal ? "REAL" : "FAKE") + " | " + source;

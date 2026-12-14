@@ -81,7 +81,6 @@ public class FakeHeadlineMaker {
 		if( !nextWords.containsKey(key) ){
 			nextWords.put(key, new ArrayList<String>());
 		}
-
 		
 		// add the word that came next to this pair's list
 		nextWords.get(key).add(third);

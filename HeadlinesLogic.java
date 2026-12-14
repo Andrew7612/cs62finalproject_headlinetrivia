@@ -130,14 +130,36 @@ private Headline pickRealHeadline(Category cat) {
     return onThatDay.get(rng.nextInt(onThatDay.size()));
 }
 
-// PLACEHOLDER until Andrew's generator is ready
+/**
+ * Makes fake headlines for this round using FakeHeadlineMaker, which istrained on
+ * real headlines from the same category within one year of the real one.
+ *
+ * @param real the real headline for this round
+ * @param count how many fakes to make
+ * @param rng the random number generator to use
+ * @return the fake headlines
+ */
 private ArrayList<Headline> generateFakes(Headline real, int count, Random rng) {
-    ArrayList<Headline> fakes = new ArrayList<Headline>();
-    for (int i = 1; i <= count; i++) {
-        fakes.add(new Headline("[placeholder fake " + i + "]", real.getDate(), real.getCategory(), false, "generated"));
+    Category cat = real.getCategory();
 
+
+    // the real headline's date, and one year before and after it
+    LocalDate realDate = LocalDate.of(real.getYear(), real.getMonth(), real.getDay());
+    LocalDate from = realDate.minusYears(1); //date one year earlier
+    LocalDate to = realDate.plusYears(1); //date one year later (this and the line before establishes the range)
+
+    // collect every headline in this category from within that range
+    ArrayList<Headline> training = new ArrayList<Headline>();
+    for (LocalDate date : Main.datesByCategory.get(cat)) {
+        if (!date.isBefore(from) && !date.isAfter(to)) {
+            training.addAll(Main.byCategoryAndDate.get(cat).get(date));
+        }
     }
-    return fakes;
+
+    // learning from them and make the fake headlines
+    FakeHeadlineMaker maker = new FakeHeadlineMaker(rng);
+    maker.train(training);
+    return maker.makeFakes(real, count);
 }
 
 private void shuffle(ArrayList<Headline> list) {
