@@ -2,18 +2,31 @@ import java.io.*;
 import java.time.LocalDate;
 import java.util.*;
 
+/**
+ * Headline Trivia: a terminal game where you pick the one real New York Times
+ * headline out of {@value HeadlinesLogic#CHOICES} options, over {@value HeadlinesLogic#ROUNDS} rounds.
+ *
+ * <p>This class runs the game loop and holds the shared headline data. It also has
+ * the CSV helpers used to read the raw Kaggle dataset (Jack Bandy, "Three Decades of
+ * New York Times Headlines", CC BY-NC-SA 4.0). {@link HeadlineData} turns that
+ * dataset into the smaller data/headlines.txt the game actually loads.
+ *
+ * <p>Run with: {@code javac *.java && java Main}
+ */
 public class Main {
 
 
-    // where the CSV is loaded from
-    static final String DATA_DIR = "data";
-
-    // header
+    /** Column positions in the raw Kaggle CSVs (headline, date, section, URL). */
     static final int HEADLINE_COL = 0, DATE_COL = 8, SECTION_COL = 10, URL_COL = 3;
 
 
 
-    // TODO: print every section name in the CSV and fill this in by hand
+    // TODO: run printSections on the raw CSVs and add any useful sections we're missing
+    /**
+     * Maps an NYT section name (the CSV's "section" column) to one of the game's categories.
+     * HeadlineData.convertToTxt skips headlines whose section isn't in this map, so
+     * after changing it, rebuild data/headlines.txt with {@code java HeadlineData}.
+     */
     static final HashMap<String, Category> SECTION_TO_CATEGORY = new HashMap<>();
     static {
         SECTION_TO_CATEGORY.put("U.S.", Category.US_POLITICS);
@@ -28,10 +41,149 @@ public class Main {
     }
     
     
+    /** Every loaded headline, grouped by category, then by the day it was published. */
     static final HashMap<Category, HashMap<LocalDate, ArrayList<Headline>>> byCategoryAndDate = new HashMap<>();
+    /** Every day that has at least one headline, for each category (used to pick a random day). */
     static final HashMap<Category, ArrayList<LocalDate>> datesByCategory = new HashMap<>();
     
     
+    /**
+     * Plays Headline Trivia in the terminal.
+     *
+     * <p>First loads the headlines from data/headlines.txt (or uses sample data
+     * if that file is missing). Then it repeats until the
+     * player quits:
+     * <ol>
+     *   <li>ask for Daily or Practice mode, then Random or one category</li>
+     *   <li>play {@value HeadlinesLogic#ROUNDS} rounds: show {@value HeadlinesLogic#CHOICES}
+     *       headlines, read a guess, and say whether it was the real one</li>
+     *   <li>print the final score, the share text, and the saved score history</li>
+     * </ol>
+     * A Daily game can only be played once per day per mode.
+     *
+     * @param args command-line arguments (not used)
+     */
+    public static void main(String[] args) {
+        // load the headlines from data/headlines.txt
+        int loaded = HeadlineData.loadTxt();
+        if (loaded == 0) {
+            System.out.println("No headlines found, using sample data instead.");
+            HeadlinesLogic.loadSampleData();
+        } else {
+            System.out.println("Loaded " + loaded + " headlines.");
+        }
+
+        Scanner in = new Scanner(System.in);
+        HeadlinesLogic game = new HeadlinesLogic();
+        Category[] cats = Category.values();
+
+        System.out.println("\n=== HEADLINE TRIVIA ===");
+        System.out.println("Pick the real New York Times headline out of " + HeadlinesLogic.CHOICES + ".");
+
+        boolean playing = true;
+        while (playing) {
+            // daily or practice
+            System.out.println("\n1) Daily   2) Practice   q) Quit");
+            String choice = readLine(in);
+            if (choice == null || choice.equalsIgnoreCase("q")) {
+                break;
+            }
+            if (!choice.equals("1") && !choice.equals("2")) {
+                System.out.println("Type 1, 2, or q.");
+                continue;
+            }
+            boolean daily = choice.equals("1");
+
+            // category (only offer categories that actually have headlines)
+            System.out.println("\nCategory:");
+            System.out.println("0) Random");
+            for (int i = 0; i < cats.length; i++) {
+                if (HeadlinesLogic.hasHeadlines(cats[i])) {
+                    System.out.println((i + 1) + ") " + HeadlinesLogic.nameOf(cats[i]));
+                }
+            }
+            String catChoice = readLine(in);
+            if (catChoice == null) {
+                break;
+            }
+            Category cat = null; // null means Random
+            try {
+                int n = Integer.parseInt(catChoice);
+                if (n < 0 || n > cats.length) {
+                    System.out.println("Not a category.");
+                    continue;
+                }
+                if (n > 0) {
+                    cat = cats[n - 1];
+                    if (!HeadlinesLogic.hasHeadlines(cat)) {
+                        System.out.println("No headlines in that category.");
+                        continue;
+                    }
+                }
+            } catch (NumberFormatException e) {
+                System.out.println("Type a number.");
+                continue;
+            }
+
+            game.reset(cat, daily);
+            if (daily && game.alreadyPlayedToday()) {
+                System.out.println("You already played today's " + game.getModeName() + " game. Try practice!");
+                continue;
+            }
+
+            // the 5 rounds
+            boolean gameOver = false;
+            while (!gameOver) {
+                game.newRound();
+                System.out.println("\n--- Round " + (game.getRound() + 1) + "/" + HeadlinesLogic.ROUNDS + " ---");
+                ArrayList<Headline> options = game.getOptions();
+                for (int i = 0; i < options.size(); i++) {
+                    System.out.println((i + 1) + ") " + options.get(i).getHeadline());
+                }
+
+                // keep asking until the guess is a valid number
+                HeadlinesLogic.GuessResult result = null;
+                while (result == null || result.guessIsInvalid) {
+                    System.out.print("Which one is real? ");
+                    String guess = readLine(in);
+                    if (guess == null) {
+                        return; // input ended
+                    }
+                    result = game.checkGuess(guess);
+                    if (result.guessIsInvalid) {
+                        System.out.println(result.message);
+                    }
+                }
+                System.out.println(result.message);
+                gameOver = result.isGameOver;
+            }
+
+            // results
+            System.out.println("\nFinal score: " + game.getScore() + "/" + HeadlinesLogic.ROUNDS);
+            System.out.println(game.getShareText());
+
+            int[] history = game.getScores();
+            System.out.println("\nYour history:");
+            for (int s = 0; s < history.length; s++) {
+                System.out.println(s + "/" + HeadlinesLogic.ROUNDS + ": " + history[s] + " game(s)");
+            }
+        }
+        System.out.println("Thanks for playing!");
+    }
+
+    /**
+     * Reads one line from the user.
+     *
+     * @param in the scanner reading the keyboard
+     * @return the trimmed line, or null if there's no more input
+     */
+    static String readLine(Scanner in) {
+        if (!in.hasNextLine()) {
+            return null;
+        }
+        return in.nextLine().trim();
+    }
+
     /**
      * Splitting one CSV line into its columns.
      *
@@ -117,66 +269,36 @@ public class Main {
     }
 
     /**
-     * Loads every usable row of the CSV into the data maps.
+     * Prints every section name in one raw CSV with how many rows it has.
+     * Use this to decide what goes in SECTION_TO_CATEGORY.
      *
-     * @param path path to the CSV file
-     * @return number of headlines loaded
-     */
-    static int loadCsv(String path) {
-        int loaded = 0, skipped = 0;
-        int maxCol = Math.max(Math.max(HEADLINE_COL, DATE_COL), Math.max(SECTION_COL, URL_COL));
-
-        try (BufferedReader br = new BufferedReader(new FileReader(path))) {
-            readRecord(br); // skip the header row
-
-            String record;
-            while ((record = readRecord(br)) != null) {
-                ArrayList<String> f = parseCsvLine(record);
-                if (f.size() <= maxCol) { skipped++; continue; }      // malformed row
-
-                Category cat = SECTION_TO_CATEGORY.get(f.get(SECTION_COL).trim());
-                if (cat == null) { skipped++; continue; }             // section we don't use
-
-                String text = f.get(HEADLINE_COL).trim();
-                if (text.isEmpty()) { skipped++; continue; }
-
-                int date = parseDate(f.get(DATE_COL));
-                if (date == -1) { skipped++; continue; }              // bad date
-
-                HeadlinesLogic.addHeadline(Headline.real(text, date, cat, f.get(URL_COL).trim()));
-                loaded++;
-            }
-        } catch (IOException e) {
-            System.out.println("Couldn't read " + path + ": " + e.getMessage());
-        }
-        System.out.println("Loaded " + loaded + " headlines (skipped " + skipped + ")");
-        return loaded;
-    }
-
-    /**
-     * Prints every section name in the CSV with how many rows it has.
-     * Use this once to fill in SECTION_TO_CATEGORY.
-     *
-     * @param path path to the CSV file
+     * @param path path to a raw CSV, e.g. {@code HeadlineData.rawFile(2020)}
      * @throws IOException if the file cannot be read
      */
     static void printSections(String path) throws IOException {
-        TreeMap<String, Integer> counts = new TreeMap<>();
-        try (BufferedReader br = new BufferedReader(new FileReader(path))) {
-            readRecord(br); // skip the header row
-            String record;
-            while ((record = readRecord(br)) != null) {
-                ArrayList<String> f = parseCsvLine(record);
-                if (f.size() > SECTION_COL) {
-                    counts.merge(f.get(SECTION_COL).trim(), 1, Integer::sum);
+        // section name -> how many rows have that section
+        HashMap<String, Integer> counts = new HashMap<String, Integer>();
+
+        BufferedReader br = new BufferedReader(new FileReader(path));
+        readRecord(br); // skip the header row
+
+        String record = readRecord(br);
+        while (record != null) {
+            ArrayList<String> f = parseCsvLine(record);
+            if (f.size() > SECTION_COL) {
+                String section = f.get(SECTION_COL).trim();
+                if (counts.containsKey(section)) {
+                    counts.put(section, counts.get(section) + 1);
+                } else {
+                    counts.put(section, 1);
                 }
             }
+            record = readRecord(br);
         }
-        System.out.println(counts);
+        br.close();
+
+        for (String section : counts.keySet()) {
+            System.out.println(section + ": " + counts.get(section));
+        }
     }
 }
-
-   
-
-   
-
